@@ -90,7 +90,12 @@
         config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
         syncMobileViewport();
         window.addEventListener("resize", syncMobileViewport);
-        window.addEventListener("orientationchange", function() { setTimeout(syncMobileViewport, 120); });
+        window.addEventListener("pageshow", syncMobileViewport);
+        window.addEventListener("orientationchange", function() {
+          syncMobileViewport();
+          setTimeout(syncMobileViewport, 120);
+          setTimeout(syncMobileViewport, 350);
+        });
         if (window.visualViewport) {
           window.visualViewport.addEventListener("resize", syncMobileViewport);
         }
