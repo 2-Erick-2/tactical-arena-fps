@@ -7,10 +7,27 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Tactical Arena FPS</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Arena FPS">
+    <meta name="theme-color" content="#101216">
+    <link rel="manifest" href="TemplateData/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="TemplateData/icon-180.png">
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
   </head>
   <body>
+    <div id="safe-probe"></div>
+    <button id="fs-btn" type="button" hidden>PANTALLA COMPLETA</button>
+    <div id="ios-tip" hidden>
+      <div class="tip-card">
+        <div class="tip-title">JUEGA A PANTALLA COMPLETA</div>
+        <div class="tip-body">En iPhone el navegador no permite la pantalla completa. Hazlo así:<br>
+          1. Toca <b>Compartir</b> (el cuadro con la flecha hacia arriba).<br>
+          2. Elige <b>Añadir a pantalla de inicio</b>.<br>
+          3. Abre el juego desde ese icono: sin barras del navegador.</div>
+        <button id="ios-tip-close" type="button">ENTENDIDO</button>
+      </div>
+    </div>
     <div id="unity-container" class="unity-desktop">
       <div id="unity-fullscreen-container">
         <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
@@ -129,6 +146,38 @@
           unityShowBanner("Error al cargar el juego: " + message, "error");
         });
       };
+
+      // ---- Fullscreen button (menu only) ----
+      var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var isStandalone = window.navigator.standalone === true ||
+                         (window.matchMedia && window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches);
+      var rootEl = document.documentElement;
+      var fsApi = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+      var fsBtn = document.getElementById("fs-btn");
+      var iosTip = document.getElementById("ios-tip");
+
+      function inFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+      window.updateFsButton = function () {
+        var show = isMobile && !isStandalone && !inFullscreen() && !window.__inGame && (fsApi || isIOS);
+        fsBtn.hidden = !show;
+      };
+      fsBtn.addEventListener("click", function () {
+        if (fsApi) {
+          var req = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+          try {
+            var p = req.call(rootEl, { navigationUI: "hide" });
+            if (p && p.then) p.then(function () {
+              if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+            }).catch(function () { iosTip.hidden = false; });
+          } catch (e) { iosTip.hidden = false; }
+        } else {
+          iosTip.hidden = false;
+        }
+      });
+      document.getElementById("ios-tip-close").addEventListener("click", function () { iosTip.hidden = true; });
+      document.addEventListener("fullscreenchange", window.updateFsButton);
+      document.addEventListener("webkitfullscreenchange", window.updateFsButton);
+      window.updateFsButton();
 
       document.body.appendChild(script);
     </script>
